@@ -1,0 +1,64 @@
+name: Static analysis
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Установка зависимостей
+        run: |
+          python -m pip install -r requirements.txt -r requirements-dev.txt
+          printf '# Результаты проверок\n\nКоммит `%s`\n\n' "$GITHUB_SHA" > report.md
+
+      - name: 1. Black
+        run: bash check.sh "Black" black --check --diff .
+
+      - name: 2. Flake8
+        run: bash check.sh "Flake8" flake8 src --extend-ignore=CCR001
+
+      - name: 3. Когнитивная сложность
+        run: bash check.sh "Когнитивная сложность" flake8 src --max-cognitive-complexity=7 --select=CCR001
+
+      - name: 4. Pyrefly
+        run: bash check.sh "Pyrefly" pyrefly check
+
+      - name: 5. Vulture
+        run: |
+          bash check.sh "Vulture (src)" vulture src vulture_whitelist.py
+          bash check.sh "Vulture (tests)" vulture tests vulture_whitelist.py
+
+      - name: 6. Bandit
+        run: |
+          bash check.sh "Bandit (src)" bandit -r src
+          system_test=tests/ru/hse/client/TestServerClientSystem.py
+          bash check.sh "Bandit (тесты без сервера)" bandit -r tests -s B101 -x "$system_test"
+          bash check.sh "Bandit (системные тесты)" bandit -s B101,B404,B603 "$system_test"
+
+      - name: 7. Pytest
+        run: bash check.sh "Pytest" python -m pytest -q
+
+      - name: Публикация отчёта
+        if: always() && hashFiles('report.md') != ''
+        run: cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: static-analysis
+          path: report.md
+          if-no-files-found: error
