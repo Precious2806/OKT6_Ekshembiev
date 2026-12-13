@@ -18,16 +18,14 @@ class Account:
         self.storage = accounts_data
 
     @staticmethod
-    def _check_response(
-        response: OperationResponse, check_session: bool = True
-    ) -> OperationResponse:
+    def _check_response(response: OperationResponse) -> OperationResponse:
         if response.code == OperationResponse.CONNECTION_ERROR:
             return OperationResponse.CONNECTION_ERROR_RESPONSE
         if response.code == OperationResponse.NOT_LOGGED:
             return OperationResponse.NOT_LOGGED_RESPONSE
         if response.code == OperationResponse.UNDEFINED_ERROR:
             return response
-        if response.code == OperationResponse.INCORRECT_SESSION and check_session:
+        if response.code == OperationResponse.INCORRECT_SESSION:
             return OperationResponse.INCORRECT_SESSION_RESPONSE
 
         if response.code == OperationResponse.SUCCEED and isinstance(
@@ -54,7 +52,7 @@ class Account:
         if self.active_session is None:
             return OperationResponse.NOT_LOGGED_RESPONSE
         response = self.storage.deposit(self.login, self.active_session, amount)
-        return self._check_response(response, check_session=False)
+        return self._check_response(response)
 
     def get_balance(self) -> OperationResponse:
         if self.storage is None:

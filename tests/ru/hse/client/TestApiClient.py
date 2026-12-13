@@ -66,3 +66,31 @@ def test_duplicate_registration():
 
     assert error.value.response.code == OperationResponse.ALREADY_INITIATED
     auth.register.assert_called_once_with("user", "encoded_abc")
+
+
+def test_zero_session():
+    auth = Mock()
+    auth.register.return_value = OperationResponse(OperationResponse.SUCCEED, 0)
+    auth.logout.return_value = OperationResponse(OperationResponse.SUCCEED)
+    client = Client(auth, Mock())
+
+    account = client.register("user", "abc")
+
+    assert account is not None
+    assert account.active_session == 0
+    assert client.logout(account)
+    auth.logout.assert_called_once_with("user", 0)
+
+
+def test_incorrect_session_on_deposit():
+    auth = Mock()
+    data = Mock()
+    auth.login.return_value = OperationResponse(OperationResponse.SUCCEED, 1)
+    data.deposit.return_value = OperationResponse(OperationResponse.INCORRECT_SESSION)
+    client = Client(auth, data)
+    account = client.login("user", "abc")
+
+    with pytest.raises(OperationException) as error:
+        client.deposit(account, 10.0)
+
+    assert error.value.response.code == OperationResponse.INCORRECT_SESSION
