@@ -4,7 +4,15 @@
 
 ## Запуск
 
-Нужны Python 3.13 и Java 17 или новее. Использовал Java 21.
+Нужны Python 3.13 и Java 17 или новее. Я запускал с Java 21.
+
+На Mac с OpenJDK 21 из Homebrew перед запуском указываю путь к Java.
+
+```bash
+export PATH="$(brew --prefix openjdk@21)/bin:$PATH"
+```
+
+Устанавливаю зависимости и запускаю все тесты из папки проекта.
 
 ```bash
 python3.13 -m venv .venv
